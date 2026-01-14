@@ -1,0 +1,1343 @@
+{
+	"info": {
+		"_postman_id": "villa-paraiso-backend-2025",
+		"name": "Villa Paraíso Backend API",
+		"description": "Collection completa da API Villa Paraíso Backend\n\n## Estrutura:\n- **Health Check**: Verificação de status da API\n- **Setores**: Gerenciamento de setores (7 setores)\n- **Lotes**: Gerenciamento completo de lotes (CRUD + Vendas + Filtros)\n- **Dívidas**: Gerenciamento completo de dívidas (CRUD + Filtros)\n- **Resumo**: Estatísticas e resumos gerais\n\n## Operações Disponíveis:\n- **GET**: Listar e buscar recursos\n- **POST**: Criar novos recursos e registrar vendas\n- **PUT**: Atualizar recursos existentes\n- **DELETE**: Deletar recursos\n\n## Variáveis de Ambiente:\n- `base_url`: URL base da API (padrão: http://localhost:8000)\n- `setor_slug`: Slug do setor para testes\n- `setor_id`: ID do setor\n- `lote_id`: ID ou número do lote\n- `status_lote`: Status do lote (disponivel, reservado, vendido, indisponivel)\n- `status_divida`: Status da dívida (pendente, parcialmente_paga, paga, cancelada)\n- `divida_id`: ID da dívida\n\n## Como usar:\n1. Importe a collection e o environment no Postman\n2. Configure a variável `base_url` se necessário\n3. Execute os endpoints na ordem sugerida\n4. Use os endpoints POST para criar recursos\n5. Use os endpoints PUT para atualizar recursos\n6. Use os endpoints DELETE para deletar recursos",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Health Check",
+			"item": [
+				{
+					"name": "Root",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response has status ok\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.status).to.eql(\"ok\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								""
+							]
+						},
+						"description": "Health check básico da API. Retorna status da aplicação e versão."
+					},
+					"response": []
+				},
+				{
+					"name": "Health",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response has healthy status\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.status).to.eql(\"healthy\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/health",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"health"
+							]
+						},
+						"description": "Health check detalhado da API. Retorna informações sobre o status da aplicação."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Setores",
+			"item": [
+				{
+					"name": "Listar Todos os Setores",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response is an array\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.be.an('array');",
+									"});",
+									"",
+									"pm.test(\"Has at least one setor\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.length).to.be.above(0);",
+									"});",
+									"",
+									"// Salvar primeiro setor_id para uso posterior",
+									"if (pm.response.json().length > 0) {",
+									"    pm.environment.set(\"setor_id\", pm.response.json()[0].id);",
+									"    pm.environment.set(\"setor_slug\", pm.response.json()[0].slug);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/setores",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"setores"
+							]
+						},
+						"description": "Retorna lista completa de todos os setores com contadores atualizados dinamicamente.\n\n**Retorna:**\n- Lista de todos os 7 setores ordenados por nome\n- Cada setor inclui:\n  - `id`: UUID do setor\n  - `nome`: Nome do setor\n  - `slug`: Slug único do setor\n  - `total_lotes`: Total de lotes no setor (calculado dinamicamente)\n  - `lotes_com_agua`: Lotes com acesso à água (calculado dinamicamente)\n  - `cor`: Cor hexadecimal do setor\n\n**Setores disponíveis:**\n- setor-portal-do-cerrado\n- setor-vale-do-pequi\n- setor-riacho-dourado\n- setor-montes-claros\n- setor-ipe-roxo\n- setor-aguas-do-cerrado\n- setor-vista-do-sol\n\n**Nota:** Os contadores `total_lotes` e `lotes_com_agua` são calculados dinamicamente a cada requisição, garantindo dados sempre atualizados."
+					},
+					"response": []
+				},
+				{
+					"name": "Buscar Setor por Slug",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response has setor data\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('id');",
+									"    pm.expect(jsonData).to.have.property('slug');",
+									"    pm.expect(jsonData).to.have.property('nome');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/setores/slug/{{setor_slug}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"setores",
+								"slug",
+								"{{setor_slug}}"
+							],
+							"variable": [
+								{
+									"key": "setor_slug",
+									"value": "setor-portal-do-cerrado",
+									"description": "Slug do setor (ex: setor-portal-do-cerrado)"
+								}
+							]
+						},
+						"description": "Retorna um setor específico pelo seu slug único.\n\n**Parâmetros:**\n- `slug` (path): Slug do setor (ex: `setor-portal-do-cerrado`)\n\n**Retorna:**\n- Objeto com dados completos do setor\n- Contadores `total_lotes` e `lotes_com_agua` atualizados dinamicamente\n\n**Exemplos de slugs válidos:**\n- `setor-portal-do-cerrado`\n- `setor-vale-do-pequi`\n- `setor-riacho-dourado`\n- `setor-montes-claros`\n- `setor-ipe-roxo`\n- `setor-aguas-do-cerrado`\n- `setor-vista-do-sol`\n\n**Erro 404:** Retornado se o slug não existir."
+					},
+					"response": []
+				},
+				{
+					"name": "Buscar Setor por ID",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response has setor data\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('id');",
+									"    pm.expect(jsonData.id).to.eql(pm.environment.get('setor_id'));",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/setores/{{setor_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"setores",
+								"{{setor_id}}"
+							],
+							"variable": [
+								{
+									"key": "setor_id",
+									"value": "",
+									"description": "ID do setor (UUID). Pode ser preenchido automaticamente após listar setores."
+								}
+							]
+						},
+						"description": "Retorna um setor específico pelo seu ID (UUID).\n\n**Parâmetros:**\n- `setor_id` (path): UUID do setor\n\n**Retorna:**\n- Objeto com dados completos do setor\n- Contadores `total_lotes` e `lotes_com_agua` atualizados dinamicamente\n\n**Nota:** O `setor_id` pode ser obtido automaticamente ao executar \"Listar Todos os Setores\" ou pode ser informado manualmente.\n\n**Erro 404:** Retornado se o ID não existir."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Lotes",
+			"item": [
+				{
+					"name": "Listar Lotes",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response is an array\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.be.an('array');",
+									"});",
+									"",
+									"// Salvar primeiro lote_id para uso posterior",
+									"if (pm.response.json().length > 0) {",
+									"    pm.environment.set(\"lote_id\", pm.response.json()[0].id);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/lotes?setor_id={{setor_id}}&setor_slug={{setor_slug}}&numero={{lote_numero}}&status={{status_lote}}&tem_acesso_agua=&frente_br060=",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"lotes"
+							],
+							"query": [
+								{
+									"key": "setor_id",
+									"value": "{{setor_id}}",
+									"description": "Filtrar por ID do setor (UUID). Opcional.",
+									"disabled": true
+								},
+								{
+									"key": "setor_slug",
+									"value": "{{setor_slug}}",
+									"description": "Filtrar por slug do setor. Opcional. Ex: setor-portal-do-cerrado",
+									"disabled": true
+								},
+								{
+									"key": "numero",
+									"value": "{{lote_numero}}",
+									"description": "Buscar por número do lote (busca parcial). Opcional. Ex: 001, 136",
+									"disabled": true
+								},
+								{
+									"key": "status",
+									"value": "{{status_lote}}",
+									"description": "Filtrar por status. Opcional. Valores: disponivel, reservado, vendido, indisponivel",
+									"disabled": true
+								},
+								{
+									"key": "tem_acesso_agua",
+									"value": "",
+									"description": "Filtrar por acesso à água. Opcional. Valores: true, false",
+									"disabled": true
+								},
+								{
+									"key": "frente_br060",
+									"value": "",
+									"description": "Filtrar por frente BR-060. Opcional. Valores: true, false",
+									"disabled": true
+								}
+							]
+						},
+						"description": "Lista todos os lotes com filtros opcionais. Todos os parâmetros são opcionais e podem ser combinados.\n\n**Parâmetros de Query (todos opcionais):**\n\n1. **`setor_id`** (string, UUID)\n   - Filtra lotes por ID do setor\n   - Exemplo: `?setor_id=123e4567-e89b-12d3-a456-426614174000`\n\n2. **`setor_slug`** (string)\n   - Filtra lotes por slug do setor\n   - Exemplo: `?setor_slug=setor-portal-do-cerrado`\n   - Valores válidos: setor-portal-do-cerrado, setor-vale-do-pequi, setor-riacho-dourado, setor-montes-claros, setor-ipe-roxo, setor-aguas-do-cerrado, setor-vista-do-sol\n\n3. **`numero`** (string)\n   - Busca lotes por número (busca parcial, case-insensitive)\n   - Exemplo: `?numero=001` ou `?numero=136`\n   - Retorna lotes cujo número contém o valor informado\n\n4. **`status`** (enum)\n   - Filtra por status do lote\n   - Valores: `disponivel`, `reservado`, `vendido`, `indisponivel`\n   - Exemplo: `?status=vendido`\n\n5. **`tem_acesso_agua`** (boolean)\n   - Filtra lotes com ou sem acesso à água\n   - Valores: `true`, `false`\n   - Exemplo: `?tem_acesso_agua=true`\n\n6. **`frente_br060`** (boolean)\n   - Filtra lotes com ou sem frente para BR-060\n   - Valores: `true`, `false`\n   - Exemplo: `?frente_br060=true`\n\n**Exemplos de uso:**\n\n- Listar todos os lotes: `GET /api/lotes`\n- Lotes disponíveis: `GET /api/lotes?status=disponivel`\n- Lotes vendidos: `GET /api/lotes?status=vendido`\n- Lotes de um setor: `GET /api/lotes?setor_slug=setor-portal-do-cerrado`\n- Lotes com água: `GET /api/lotes?tem_acesso_agua=true`\n- Buscar lote 136: `GET /api/lotes?numero=136`\n- Múltiplos filtros: `GET /api/lotes?setor_slug=setor-portal-do-cerrado&status=disponivel&tem_acesso_agua=true`\n\n**Retorna:**\n- Array de lotes ordenados por número\n- Cada lote inclui dados do setor (usando `joinedload`)\n- Total de 136 lotes no sistema\n\n**Nota:** Para usar os filtros, habilite os parâmetros desejados na aba \"Params\" e preencha os valores."
+					},
+					"response": []
+				},
+				{
+					"name": "Resumo por Status",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response has status summary\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('total');",
+									"    pm.expect(jsonData).to.have.property('disponiveis');",
+									"    pm.expect(jsonData).to.have.property('vendidos');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/lotes/resumo/status",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"lotes",
+								"resumo",
+								"status"
+							]
+						},
+						"description": "Retorna resumo estatístico de lotes agrupados por status.\n\n**Retorna:**\n```json\n{\n  \"total\": 136,\n  \"disponiveis\": 120,\n  \"reservados\": 5,\n  \"vendidos\": 10,\n  \"indisponiveis\": 1\n}\n```\n\n**Campos:**\n- `total`: Total de lotes no sistema\n- `disponiveis`: Lotes disponíveis para venda\n- `reservados`: Lotes reservados\n- `vendidos`: Lotes vendidos\n- `indisponiveis`: Lotes indisponíveis\n\n**Uso:** Útil para dashboards e relatórios rápidos sobre a distribuição de lotes por status."
+					},
+					"response": []
+				},
+				{
+					"name": "Buscar Lote por ID ou Número",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response has lote data\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('id');",
+									"    pm.expect(jsonData).to.have.property('numero');",
+									"    pm.expect(jsonData).to.have.property('status');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/lotes/{{lote_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"lotes",
+								"{{lote_id}}"
+							],
+							"variable": [
+								{
+									"key": "lote_id",
+									"value": "001",
+									"description": "ID do lote (UUID) ou número do lote (ex: 001, 136)"
+								}
+							]
+						},
+						"description": "Busca um lote específico por ID (UUID) ou número. O endpoint tenta primeiro buscar por ID, e se não encontrar, tenta buscar por número.\n\n**Parâmetros:**\n- `lote_id` (path): ID do lote (UUID) ou número do lote\n\n**Comportamento:**\n1. Primeiro tenta buscar por ID (UUID completo)\n2. Se não encontrar, tenta buscar por número\n3. Normaliza número com zeros à esquerda automaticamente (ex: `1` → `001`)\n\n**Exemplos:**\n- Por ID: `GET /api/lotes/123e4567-e89b-12d3-a456-426614174000`\n- Por número: `GET /api/lotes/001`\n- Por número: `GET /api/lotes/136`\n- Por número (sem zeros): `GET /api/lotes/1` (será normalizado para `001`)\n\n**Retorna:**\n- Objeto completo do lote com dados do setor incluídos (usando `joinedload`)\n- Todos os campos do lote: id, numero, status, tem_acesso_agua, frente_br060, observacoes, setor, etc.\n\n**Erro 404:** Retornado se o lote não for encontrado nem por ID nem por número.\n\n**Nota:** Este endpoint é flexível e permite buscar tanto por UUID quanto por número, facilitando o uso em diferentes contextos."
+					},
+					"response": []
+				},
+				{
+					"name": "Criar Lote",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test(\"Response has lote data\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('id');",
+									"    pm.expect(jsonData).to.have.property('numero');",
+									"    pm.expect(jsonData).to.have.property('status');",
+									"    ",
+									"    // Salvar lote_id para uso posterior",
+									"    pm.environment.set(\"lote_id\", jsonData.id);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"numero\": \"999\",\n  \"setor_id\": \"{{setor_id}}\",\n  \"status\": \"disponivel\",\n  \"tem_acesso_agua\": true,\n  \"frente_br060\": false,\n  \"area\": 500,\n  \"observacoes\": \"Lote de teste\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/lotes",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"lotes"
+							]
+						},
+						"description": "Cria um novo lote no sistema.\n\n**Body (JSON):**\n- `numero` (string, obrigatório): Número do lote\n- `setor_id` (string, obrigatório): ID do setor\n- `status` (enum, opcional): Status do lote (disponivel, reservado, vendido, indisponivel). Padrão: disponivel\n- `tem_acesso_agua` (boolean, opcional): Se tem acesso à água. Padrão: false\n- `frente_br060` (boolean, opcional): Se tem frente para BR-060. Padrão: false\n- `area` (integer, opcional): Área em m²\n- `observacoes` (string, opcional): Observações sobre o lote\n\n**Retorna:**\n- Lote criado com ID gerado automaticamente"
+					},
+					"response": []
+				},
+				{
+					"name": "Atualizar Lote",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response has updated lote\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('id');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"status\": \"reservado\",\n  \"observacoes\": \"Lote atualizado\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/lotes/{{lote_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"lotes",
+								"{{lote_id}}"
+							]
+						},
+						"description": "Atualiza um lote existente. Todos os campos são opcionais.\n\n**Body (JSON):**\n- `numero` (string, opcional): Novo número do lote\n- `setor_id` (string, opcional): Novo ID do setor\n- `status` (enum, opcional): Novo status\n- `tem_acesso_agua` (boolean, opcional): Novo valor\n- `frente_br060` (boolean, opcional): Novo valor\n- `area` (integer, opcional): Nova área\n- `observacoes` (string, opcional): Novas observações\n\n**Retorna:**\n- Lote atualizado"
+					},
+					"response": []
+				},
+				{
+					"name": "Deletar Lote",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204\", function () {",
+									"    pm.response.to.have.status(204);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/lotes/{{lote_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"lotes",
+								"{{lote_id}}"
+							]
+						},
+						"description": "Deleta um lote do sistema.\n\n**Parâmetros:**\n- `lote_id` (path): ID do lote a ser deletado\n\n**Retorna:**\n- Status 204 (No Content) se deletado com sucesso\n\n**Nota:** Esta operação é irreversível."
+					},
+					"response": []
+				},
+				{
+					"name": "Registrar Venda de Lote",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Lote status is vendido\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.status).to.eql(\"vendido\");",
+									"});",
+									"",
+									"pm.test(\"Response has venda fields\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('comprador');",
+									"    pm.expect(jsonData).to.have.property('valor_total_venda');",
+									"    pm.expect(jsonData).to.have.property('entrada_venda');",
+									"    pm.expect(jsonData).to.have.property('setor');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"comprador\": \"Jo\\u00e3o Silva\",\n  \"valor_total\": 150000.0,\n  \"forma_pagamento\": \"Parcelado\",\n  \"entrada\": 50000.0,\n  \"parcelamento\": \"10 parcelas de R$ 10.000,00\",\n  \"observacoes_venda\": \"Venda realizada em 2025\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/lotes/{{lote_id}}/venda",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"lotes",
+								"{{lote_id}}",
+								"venda"
+							]
+						},
+						"description": "Registra uma venda de lote usando campos estruturados. Atualiza o status para 'vendido' e salva as informações de venda em campos específicos.\n\n**Body (JSON):**\n- `comprador` (string, obrigatório): Nome do comprador\n- `valor_total` (number, obrigatório): Valor total da venda\n- `forma_pagamento` (string, obrigatório): Forma de pagamento\n- `entrada` (number, opcional): Valor da entrada\n- `parcelamento` (string, opcional): Descrição do parcelamento\n- `observacoes_venda` (string, opcional): Observações específicas da venda\n\n**Retorna:**\n- Lote atualizado com status 'vendido' e campos de venda preenchidos:\n  - `comprador`: Nome do comprador\n  - `valor_total_venda`: Valor total da venda\n  - `entrada_venda`: Valor da entrada\n  - `parcelamento_venda`: Descrição do parcelamento\n  - `observacoes_venda`: Observações da venda\n  - `setor`: Objeto completo do setor (sempre incluído)\n\n**Nota:** Os dados de venda são salvos em campos estruturados separados, facilitando consultas e relatórios. O campo `observacoes_venda` é separado das `observacoes` gerais do lote."
+					},
+					"response": []
+				},
+				{
+					"name": "Listar Lotes Vendidos",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"All lotes are vendidos\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    jsonData.forEach(function(lote) {",
+									"        pm.expect(lote.status).to.eql(\"vendido\");",
+									"    });",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/lotes/filtros/vendidos?setor_id={{setor_id}}&setor_slug={{setor_slug}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"lotes",
+								"filtros",
+								"vendidos"
+							],
+							"query": [
+								{
+									"key": "setor_id",
+									"value": "{{setor_id}}",
+									"description": "Filtrar por ID do setor",
+									"disabled": true
+								},
+								{
+									"key": "setor_slug",
+									"value": "{{setor_slug}}",
+									"description": "Filtrar por slug do setor",
+									"disabled": true
+								}
+							]
+						},
+						"description": "Retorna apenas lotes vendidos com filtros opcionais por setor.\n\n**Query Parameters (opcionais):**\n- `setor_id`: Filtrar por ID do setor\n- `setor_slug`: Filtrar por slug do setor\n\n**Retorna:**\n- Array de lotes vendidos ordenados por número"
+					},
+					"response": []
+				},
+				{
+					"name": "Listar Lotes Disponíveis",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"All lotes are disponivel\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    jsonData.forEach(function(lote) {",
+									"        pm.expect(lote.status).to.eql(\"disponivel\");",
+									"    });",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/lotes/filtros/disponiveis?setor_id={{setor_id}}&setor_slug={{setor_slug}}&tem_acesso_agua=&frente_br060=",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"lotes",
+								"filtros",
+								"disponiveis"
+							],
+							"query": [
+								{
+									"key": "setor_id",
+									"value": "{{setor_id}}",
+									"description": "Filtrar por ID do setor",
+									"disabled": true
+								},
+								{
+									"key": "setor_slug",
+									"value": "{{setor_slug}}",
+									"description": "Filtrar por slug do setor",
+									"disabled": true
+								},
+								{
+									"key": "tem_acesso_agua",
+									"value": "",
+									"description": "Filtrar por acesso à água (true/false)",
+									"disabled": true
+								},
+								{
+									"key": "frente_br060",
+									"value": "",
+									"description": "Filtrar por frente BR-060 (true/false)",
+									"disabled": true
+								}
+							]
+						},
+						"description": "Retorna apenas lotes disponíveis para venda com filtros opcionais.\n\n**Query Parameters (opcionais):**\n- `setor_id`: Filtrar por ID do setor\n- `setor_slug`: Filtrar por slug do setor\n- `tem_acesso_agua`: Filtrar por acesso à água (true/false)\n- `frente_br060`: Filtrar por frente BR-060 (true/false)\n\n**Retorna:**\n- Array de lotes disponíveis ordenados por número"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Dívidas",
+			"item": [
+				{
+					"name": "Listar Dívidas",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response is an array\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.be.an('array');",
+									"});",
+									"",
+									"// Salvar primeira divida_id para uso posterior",
+									"if (pm.response.json().length > 0) {",
+									"    pm.environment.set(\"divida_id\", pm.response.json()[0].id);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/dividas?status={{status_divida}}&credor={{credor}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"dividas"
+							],
+							"query": [
+								{
+									"key": "status",
+									"value": "{{status_divida}}",
+									"description": "Filtrar por status da dívida. Opcional. Valores: pendente, parcialmente_paga, paga, cancelada",
+									"disabled": true
+								},
+								{
+									"key": "credor",
+									"value": "{{credor}}",
+									"description": "Buscar por credor (busca parcial, case-insensitive). Opcional. Ex: Bradesco, Sicoob",
+									"disabled": true
+								}
+							]
+						},
+						"description": "Lista todas as dívidas da empresa com filtros opcionais. Todas as dívidas são ordenadas por valor total (maior para menor).\n\n**Parâmetros de Query (todos opcionais):**\n\n1. **`status`** (enum)\n   - Filtra dívidas por status\n   - Valores: `pendente`, `parcialmente_paga`, `paga`, `cancelada`\n   - Exemplo: `?status=pendente`\n   - Exemplo: `?status=paga`\n\n2. **`credor`** (string)\n   - Busca dívidas por nome do credor (busca parcial, case-insensitive)\n   - Exemplo: `?credor=Bradesco`\n   - Exemplo: `?credor=sicoob` (funciona mesmo em minúsculas)\n   - Exemplo: `?credor=caixa` (encontra \"Caixa Econômica Federal\")\n\n**Exemplos de uso:**\n\n- Listar todas as dívidas: `GET /api/dividas`\n- Dívidas pendentes: `GET /api/dividas?status=pendente`\n- Dívidas pagas: `GET /api/dividas?status=paga`\n- Dívidas parcialmente pagas: `GET /api/dividas?status=parcialmente_paga`\n- Buscar por credor: `GET /api/dividas?credor=Bradesco`\n- Combinar filtros: `GET /api/dividas?status=pendente&credor=Caixa`\n\n**Retorna:**\n- Array de dívidas ordenadas por valor total (maior para menor)\n- Cada dívida inclui: id, credor, descricao, valor_total, valor_pago, valor_a_pagar, data_vencimento, data_pagamento, status, observacoes\n\n**Dívidas cadastradas no sistema:**\n- **Bradesco**: R$ 1.523.456,78\n- **Sicoob**: R$ 1.234.567,89\n- **Caixa**: R$ 1.789.123,45\n- **Banco do Brasil**: R$ 856.789,12\n- **Total**: R$ 5.403.937,24\n\n**Nota:** Para usar os filtros, habilite os parâmetros desejados na aba \"Params\" e preencha os valores."
+					},
+					"response": []
+				},
+				{
+					"name": "Resumo Financeiro",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response has financial summary\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('valor_total');",
+									"    pm.expect(jsonData).to.have.property('valor_pago');",
+									"    pm.expect(jsonData).to.have.property('valor_a_pagar');",
+									"    pm.expect(jsonData).to.have.property('percentual_pago');",
+									"});",
+									"",
+									"pm.test(\"Values are consistent\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    var expected = jsonData.valor_total - jsonData.valor_pago;",
+									"    pm.expect(jsonData.valor_a_pagar).to.eql(expected);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/dividas/resumo/total",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"dividas",
+								"resumo",
+								"total"
+							]
+						},
+						"description": "Retorna resumo financeiro completo de todas as dívidas da empresa.\n\n**Retorna:**\n```json\n{\n  \"valor_total\": 5403937.24,\n  \"valor_pago\": 0.0,\n  \"valor_a_pagar\": 5403937.24,\n  \"total_dividas\": 4,\n  \"dividas_pendentes\": 4,\n  \"dividas_parciais\": 0,\n  \"dividas_pagas\": 0,\n  \"percentual_pago\": 0.0\n}\n```\n\n**Campos:**\n- `valor_total`: Soma de todos os valores das dívidas (R$)\n- `valor_pago`: Soma de todos os valores já pagos (R$)\n- `valor_a_pagar`: Valor ainda a pagar (calculado: valor_total - valor_pago)\n- `total_dividas`: Quantidade total de dívidas\n- `dividas_pendentes`: Quantidade de dívidas pendentes\n- `dividas_parciais`: Quantidade de dívidas parcialmente pagas\n- `dividas_pagas`: Quantidade de dívidas totalmente pagas\n- `percentual_pago`: Percentual já pago (0-100)\n\n**Uso:** Ideal para dashboards financeiros, relatórios gerenciais e acompanhamento do status geral das dívidas.\n\n**Nota:** Todos os valores são calculados dinamicamente a partir das dívidas cadastradas no banco de dados."
+					},
+					"response": []
+				},
+				{
+					"name": "Buscar Dívida por ID",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response has divida data\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('id');",
+									"    pm.expect(jsonData).to.have.property('credor');",
+									"    pm.expect(jsonData).to.have.property('valor_total');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/dividas/{{divida_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"dividas",
+								"{{divida_id}}"
+							],
+							"variable": [
+								{
+									"key": "divida_id",
+									"value": "",
+									"description": "ID da dívida (UUID). Pode ser preenchido automaticamente após listar dívidas."
+								}
+							]
+						},
+						"description": "Retorna uma dívida específica pelo seu ID (UUID).\n\n**Parâmetros:**\n- `divida_id` (path): UUID da dívida\n\n**Retorna:**\n- Objeto completo da dívida com todos os campos:\n  - `id`: UUID da dívida\n  - `credor`: Nome do credor\n  - `descricao`: Descrição da dívida\n  - `valor_total`: Valor total da dívida (R$)\n  - `valor_pago`: Valor já pago (R$)\n  - `data_vencimento`: Data de vencimento\n  - `data_pagamento`: Data de pagamento (null se não paga)\n  - `status`: Status da dívida (pendente, parcialmente_paga, paga, cancelada)\n  - `observacoes`: Observações adicionais\n\n**Exemplo:**\n`GET /api/dividas/123e4567-e89b-12d3-a456-426614174000`\n\n**Erro 404:** Retornado se o ID não existir.\n\n**Nota:** O `divida_id` pode ser obtido automaticamente ao executar \"Listar Dívidas\" ou pode ser informado manualmente."
+					},
+					"response": []
+				},
+				{
+					"name": "Criar Dívida",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test(\"Response has divida data\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('id');",
+									"    pm.expect(jsonData).to.have.property('credor');",
+									"    pm.expect(jsonData).to.have.property('valor_total');",
+									"    ",
+									"    // Salvar divida_id para uso posterior",
+									"    pm.environment.set(\"divida_id\", jsonData.id);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"descricao\": \"Empr\\u00e9stimo para investimento\",\n  \"credor\": \"Banco Teste\",\n  \"valor_total\": 100000.0,\n  \"valor_pago\": 0.0,\n  \"status\": \"pendente\",\n  \"observacoes\": \"D\\u00edvida de teste\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/dividas",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"dividas"
+							]
+						},
+						"description": "Cria uma nova dívida no sistema.\n\n**Body (JSON):**\n- `descricao` (string, obrigatório): Descrição da dívida\n- `credor` (string, obrigatório): Nome do credor\n- `valor_total` (number, obrigatório): Valor total da dívida\n- `valor_pago` (number, opcional): Valor já pago. Padrão: 0.00\n- `data_pagamento` (string, opcional): Data de pagamento (YYYY-MM-DD)\n- `status` (enum, opcional): Status da dívida. Padrão: pendente\n- `observacoes` (string, opcional): Observações\n\n**Nota:** O status é determinado automaticamente baseado nos valores se não fornecido.\n\n**Retorna:**\n- Dívida criada com ID gerado automaticamente"
+					},
+					"response": []
+				},
+				{
+					"name": "Atualizar Dívida",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response has updated divida\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('id');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"valor_pago\": 50000.0,\n  \"status\": \"parcialmente_paga\",\n  \"observacoes\": \"D\\u00edvida parcialmente paga\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/dividas/{{divida_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"dividas",
+								"{{divida_id}}"
+							]
+						},
+						"description": "Atualiza uma dívida existente. Todos os campos são opcionais.\n\n**Body (JSON):**\n- `descricao` (string, opcional): Nova descrição\n- `credor` (string, opcional): Novo credor\n- `valor_total` (number, opcional): Novo valor total\n- `valor_pago` (number, opcional): Novo valor pago\n- `data_pagamento` (string, opcional): Nova data de pagamento (YYYY-MM-DD)\n- `status` (enum, opcional): Novo status\n- `observacoes` (string, opcional): Novas observações\n\n**Nota:** O status é atualizado automaticamente baseado nos valores se não fornecido.\n\n**Retorna:**\n- Dívida atualizada"
+					},
+					"response": []
+				},
+				{
+					"name": "Deletar Dívida",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204\", function () {",
+									"    pm.response.to.have.status(204);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/dividas/{{divida_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"dividas",
+								"{{divida_id}}"
+							]
+						},
+						"description": "Deleta uma dívida do sistema.\n\n**Parâmetros:**\n- `divida_id` (path): ID da dívida a ser deletada\n\n**Retorna:**\n- Status 204 (No Content) se deletado com sucesso\n\n**Nota:** Esta operação é irreversível."
+					},
+					"response": []
+				},
+				{
+					"name": "Listar Dívidas Pagas",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"All dividas are pagas\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    jsonData.forEach(function(divida) {",
+									"        pm.expect(divida.status).to.eql(\"paga\");",
+									"    });",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/dividas/filtros/pagas?credor={{credor}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"dividas",
+								"filtros",
+								"pagas"
+							],
+							"query": [
+								{
+									"key": "credor",
+									"value": "{{credor}}",
+									"description": "Filtrar por credor",
+									"disabled": true
+								}
+							]
+						},
+						"description": "Retorna apenas dívidas pagas.\n\n**Query Parameters (opcionais):**\n- `credor`: Filtrar por nome do credor (busca parcial)\n\n**Retorna:**\n- Array de dívidas pagas ordenadas por valor total (maior para menor)"
+					},
+					"response": []
+				},
+				{
+					"name": "Listar Dívidas Não Pagas",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"All dividas are not pagas\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    jsonData.forEach(function(divida) {",
+									"        pm.expect(divida.status).to.not.eql(\"paga\");",
+									"        pm.expect(divida.status).to.not.eql(\"cancelada\");",
+									"    });",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/dividas/filtros/nao-pagas?credor={{credor}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"dividas",
+								"filtros",
+								"nao-pagas"
+							],
+							"query": [
+								{
+									"key": "credor",
+									"value": "{{credor}}",
+									"description": "Filtrar por credor",
+									"disabled": true
+								}
+							]
+						},
+						"description": "Retorna apenas dívidas não pagas (pendentes e parcialmente pagas).\n\n**Query Parameters (opcionais):**\n- `credor`: Filtrar por nome do credor (busca parcial)\n\n**Retorna:**\n- Array de dívidas não pagas ordenadas por valor total (maior para menor)"
+					},
+					"response": []
+				},
+				{
+					"name": "Listar Dívidas Pendentes",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"All dividas are pendentes\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    jsonData.forEach(function(divida) {",
+									"        pm.expect(divida.status).to.eql(\"pendente\");",
+									"    });",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/dividas/filtros/pendentes?credor={{credor}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"dividas",
+								"filtros",
+								"pendentes"
+							],
+							"query": [
+								{
+									"key": "credor",
+									"value": "{{credor}}",
+									"description": "Filtrar por credor",
+									"disabled": true
+								}
+							]
+						},
+						"description": "Retorna apenas dívidas pendentes (não pagas).\n\n**Query Parameters (opcionais):**\n- `credor`: Filtrar por nome do credor (busca parcial)\n\n**Retorna:**\n- Array de dívidas pendentes ordenadas por valor total (maior para menor)"
+					},
+					"response": []
+				},
+				{
+					"name": "Listar Dívidas por Valor",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/dividas/filtros/por-valor?valor_minimo=&valor_maximo=&credor={{credor}}&status={{status_divida}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"dividas",
+								"filtros",
+								"por-valor"
+							],
+							"query": [
+								{
+									"key": "valor_minimo",
+									"value": "",
+									"description": "Valor mínimo da dívida",
+									"disabled": true
+								},
+								{
+									"key": "valor_maximo",
+									"value": "",
+									"description": "Valor máximo da dívida",
+									"disabled": true
+								},
+								{
+									"key": "credor",
+									"value": "{{credor}}",
+									"description": "Filtrar por credor",
+									"disabled": true
+								},
+								{
+									"key": "status",
+									"value": "{{status_divida}}",
+									"description": "Filtrar por status",
+									"disabled": true
+								}
+							]
+						},
+						"description": "Retorna dívidas filtradas por valor (mínimo e/ou máximo).\n\n**Query Parameters (opcionais):**\n- `valor_minimo`: Valor mínimo da dívida\n- `valor_maximo`: Valor máximo da dívida\n- `credor`: Filtrar por nome do credor (busca parcial)\n- `status`: Filtrar por status da dívida\n\n**Retorna:**\n- Array de dívidas que atendem aos critérios de valor, ordenadas por valor total (maior para menor)"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Resumo",
+			"item": [
+				{
+					"name": "Resumo Geral",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response has summary structure\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('lotes');",
+									"    pm.expect(jsonData).to.have.property('setores');",
+									"    pm.expect(jsonData).to.have.property('dividas');",
+									"});",
+									"",
+									"pm.test(\"Lotes summary is complete\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.lotes).to.have.property('total');",
+									"    pm.expect(jsonData.lotes).to.have.property('disponiveis');",
+									"    pm.expect(jsonData.lotes).to.have.property('vendidos');",
+									"    pm.expect(jsonData.lotes).to.have.property('com_agua');",
+									"    pm.expect(jsonData.lotes).to.have.property('percentual_vendido');",
+									"});",
+									"",
+									"pm.test(\"Dividas summary is complete\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.dividas).to.have.property('valor_total');",
+									"    pm.expect(jsonData.dividas).to.have.property('valor_pago');",
+									"    pm.expect(jsonData.dividas).to.have.property('valor_a_pagar');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/resumo/geral",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"resumo",
+								"geral"
+							]
+						},
+						"description": "Retorna resumo geral completo do sistema com estatísticas consolidadas de lotes, setores e dívidas.\n\n**Retorna:**\n```json\n{\n  \"lotes\": {\n    \"total\": 136,\n    \"disponiveis\": 120,\n    \"vendidos\": 10,\n    \"com_agua\": 85,\n    \"percentual_vendido\": 7.35\n  },\n  \"setores\": {\n    \"total\": 7\n  },\n  \"dividas\": {\n    \"valor_total\": 5403937.24,\n    \"valor_pago\": 0.0,\n    \"valor_a_pagar\": 5403937.24,\n    \"total_dividas\": 4\n  }\n}\n```\n\n**Estrutura:**\n\n**Lotes:**\n- `total`: Total de lotes no sistema (136)\n- `disponiveis`: Lotes disponíveis para venda\n- `vendidos`: Lotes vendidos\n- `com_agua`: Lotes com acesso à água\n- `percentual_vendido`: Percentual de lotes vendidos (0-100)\n\n**Setores:**\n- `total`: Total de setores no sistema (7)\n\n**Dívidas:**\n- `valor_total`: Valor total das dívidas (R$)\n- `valor_pago`: Valor já pago (R$)\n- `valor_a_pagar`: Valor ainda a pagar (R$)\n- `total_dividas`: Quantidade de dívidas\n\n**Uso:**\n- Dashboard principal do sistema\n- Relatórios executivos\n- Visão geral rápida do negócio\n- Acompanhamento de KPIs\n\n**Nota:** Todos os valores são calculados dinamicamente a partir dos dados do banco, garantindo informações sempre atualizadas."
+					},
+					"response": []
+				}
+			]
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"// Configurações globais de pré-requisição",
+					"// Pode adicionar autenticação, headers, etc aqui"
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"// Testes globais",
+					"pm.test(\"Response time is less than 2000ms\", function () {",
+					"    pm.expect(pm.response.responseTime).to.be.below(2000);",
+					"});"
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8000",
+			"type": "string"
+		},
+		{
+			"key": "setor_slug",
+			"value": "setor-portal-do-cerrado",
+			"type": "string"
+		},
+		{
+			"key": "setor_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "lote_id",
+			"value": "001",
+			"type": "string"
+		},
+		{
+			"key": "lote_numero",
+			"value": "001",
+			"type": "string"
+		},
+		{
+			"key": "status_lote",
+			"value": "disponivel",
+			"type": "string"
+		},
+		{
+			"key": "status_divida",
+			"value": "pendente",
+			"type": "string"
+		},
+		{
+			"key": "divida_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "credor",
+			"value": "Bradesco",
+			"type": "string"
+		}
+	]
+}

@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: villa-paraiso-backend
+    env: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: APP_NAME
+        value: Villa Paraíso Backend
+      - key: APP_VERSION
+        value: 1.0.0
+      - key: DEBUG
+        value: false
+      - key: CORS_ORIGINS
+        value: '["*"]'
+
+databases:
+  - name: villa-paraiso-db
+    plan: free
+    databaseName: villa_paraiso_db
+    user: villa_paraiso
